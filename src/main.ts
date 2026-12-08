@@ -26,11 +26,30 @@ export function paintIcons(root: ParentNode = document) {
 }
 
 /**
- * A photographed bird cannot move its legs, so a walk is sold the way the eye reads it from a distance:
+ * The hen cards still use single photographs, so their walk is sold the way the eye reads it from a distance:
  * the body rises on each step and rocks a little from foot to foot.
  */
 function stepPose(el: Element, phase: number, amount: number) {
   gsap.set(el, { y: -Math.abs(Math.sin(phase)) * 7 * amount, rotation: Math.sin(phase) * 1.8 * amount });
+}
+
+/**
+ * The hero and footer hen is real footage: one full stride (32 frames) cut from a 4K clip, plus a standing frame.
+ * Frames are picked from the distance she has travelled, so her feet stay planted instead of sliding.
+ */
+const STRIDE_FRAMES = 32;
+const SPRITE_COLS = 8;
+const SPRITE_ROWS = 5;
+const FEET_TOGETHER = 28; // the stride frame she comes to rest on
+function setHenFrame(el: HTMLElement, frame: number) {
+  const c = frame % SPRITE_COLS;
+  const r = Math.floor(frame / SPRITE_COLS);
+  el.style.backgroundPosition = `${(c / (SPRITE_COLS - 1)) * 100}% ${(r / (SPRITE_ROWS - 1)) * 100}%`;
+}
+/** `dist` is how far she still has to go (0 = arrived), `stride` the distance covered by one full stride. */
+function walkHen(el: HTMLElement, dist: number, stride: number) {
+  const n = Math.floor((dist / stride) * STRIDE_FRAMES);
+  setHenFrame(el, 1 + ((((FEET_TOGETHER - 1 - n) % STRIDE_FRAMES) + STRIDE_FRAMES) % STRIDE_FRAMES));
 }
 
 /* ------------------------------------------------------------------ build */
@@ -220,6 +239,7 @@ mm.add(
       gsap.set("[data-hero-stamp]", { opacity: 1 });
       gsap.set("[data-rail]", { scaleY: 1 });
       gsap.set("[data-footer-hen]", { x: 40 });
+      $$<HTMLElement>(".hen-sprite").forEach((el) => setHenFrame(el, 0));
       return;
     }
 
@@ -233,26 +253,26 @@ mm.add(
     const walker = $("[data-hen-walk]");
     const scene = $("[data-scene]");
     const bob = $("[data-hen-bob]");
-    const photo = $("[data-hen-photo]");
+    const photo = $<HTMLElement>("[data-hen-photo]");
     gsap.set([bob, photo], { transformOrigin: "50% 100%" });
+    // one full stride covers a little under her own width
+    const stride = () => walker.offsetWidth * 0.85;
+    walkHen(photo, scene.getBoundingClientRect().right + 80, stride());
     gsap.set("[data-scene-egg]", { scale: 0, opacity: 0, transformOrigin: "50% 100%" });
     gsap.set("[data-hero-stamp]", { opacity: 0, y: 10 });
 
     const startX = -(scene.getBoundingClientRect().right + 80);
     gsap.timeline({ delay: 0.25 })
       .fromTo(walker, { x: startX }, {
-        x: 0, duration: 3.1, ease: "power1.out",
-        onUpdate: () => {
-          const x = Number(gsap.getProperty(walker, "x"));
-          stepPose(bob, x / 46, Math.min(1, Math.abs(x) / 70));
-        },
+        x: 0, duration: 3.6, ease: "power1.out",
+        onUpdate: () => walkHen(photo, -Number(gsap.getProperty(walker, "x")), stride()),
       })
       .fromTo(nav, { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.9, ease: "expo.out" }, 0.9)
       .fromTo(".hero-title .line", { yPercent: 110 }, { yPercent: 0, duration: 1.2, ease: "expo.out", stagger: 0.12 }, 1.5)
       .fromTo("[data-hero-fade]", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 1, ease: "expo.out", stagger: 0.1 }, 2.0);
 
     /* --- Hero: scroll to sit, lay, and step aside --- */
-    const stride = { s: 0 };
+    const aside = { s: 0 };
     const shift = $("[data-hen-shift]");
     const heroTl = gsap.timeline({
       scrollTrigger: { trigger: "[data-hero]", start: "top top", end: desktop ? "+=160%" : "+=120%", pin: true, scrub: 0.7 },
@@ -264,11 +284,11 @@ mm.add(
       .to("[data-scene-egg]", { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2.2)" }, "lay")
       .fromTo("[data-lay-glow]", { scale: 0.3, opacity: 0 }, { keyframes: [{ scale: 1.2, opacity: 1, duration: 0.3 }, { scale: 1.8, opacity: 0, duration: 0.6 }] }, "lay")
       .to(bob, { yPercent: 0, scaleY: 1, duration: 0.6, ease: "power2.out" }, "lay+=0.35")
-      .to(stride, {
+      .to(aside, {
         s: 1, duration: 1.4, ease: "power1.inOut",
         onUpdate: () => {
-          gsap.set(shift, { xPercent: stride.s * 52 });
-          stepPose(bob, stride.s * Math.PI * 6, Math.sin(stride.s * Math.PI));
+          gsap.set(shift, { xPercent: aside.s * 52 });
+          walkHen(photo, (1 - aside.s) * shift.offsetWidth * 0.52, stride() * 0.6);
         },
       }, ">-0.1")
       .to("[data-hero-stamp]", { opacity: 1, y: 0, duration: 0.5 }, "<0.6")
@@ -392,17 +412,12 @@ mm.add(
     gsap.to("[data-progress]", { scaleX: 1, ease: "none", scrollTrigger: { start: 0, end: "max", scrub: 0.3 } });
 
     /* --- Footer: she walks the straw, wordmark rises --- */
-    const fHen = $("[data-footer-hen]");
-    gsap.set(fHen, { transformOrigin: "50% 100%" });
+    const fHen = $<HTMLElement>("[data-footer-hen]");
+    const fEnd = () => $(".footer-walk").clientWidth * 0.62;
     gsap.fromTo(fHen, { x: -180 }, {
-      x: () => $(".footer-walk").clientWidth * 0.62, ease: "none",
-      scrollTrigger: {
-        trigger: "[data-footer]", start: "top bottom", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          const x = Number(gsap.getProperty(fHen, "x"));
-          gsap.set(fHen, { y: -Math.abs(Math.sin(x / 22)) * 6 * (1 - self.progress * 0.4), rotation: Math.sin(x / 22) * 1.6 });
-        },
-      },
+      x: fEnd, ease: "none",
+      onUpdate: () => walkHen(fHen, fEnd() - Number(gsap.getProperty(fHen, "x")), fHen.offsetWidth * 0.85),
+      scrollTrigger: { trigger: "[data-footer]", start: "top bottom", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true },
     });
     gsap.fromTo("[data-wordmark] .ch", { yPercent: 105 }, {
       yPercent: 0, ease: "power2.out", stagger: 0.04,

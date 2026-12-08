@@ -147,7 +147,7 @@ img, svg { display: block; }
 .scene-nest-front { z-index: 4; pointer-events: none; }
 .scene .scene-egg { z-index: 2; left: 23%; bottom: 10%; width: 8.5%; filter: drop-shadow(0 4px 4px rgba(70, 45, 15, 0.25)); }
 /* Her feet stand on the line where the nest meets the floor; sinking below it hides her in the straw. */
-.hen-walk { z-index: 3; left: 14%; bottom: 6%; width: 58%; will-change: transform; clip-path: inset(-60% -60% 0 -60%); }
+.hen-walk { z-index: 3; left: 16%; bottom: 6%; width: 54%; will-change: transform; clip-path: inset(-60% -60% 0 -60%); }
 .hen-shift { width: 100%; position: relative; }
 .hen-shift::after {
   content: ""; position: absolute; left: 14%; right: 18%; bottom: -3%; height: 8%; z-index: -1;
@@ -155,6 +155,11 @@ img, svg { display: block; }
 }
 .hen-bob { will-change: transform; }
 .hen-photo { width: 100%; }
+/* 33 frames from real 4K footage: frame 0 standing, 1-32 one full stride. 8 columns x 5 rows. */
+.hen-sprite {
+  aspect-ratio: 440 / 480;
+  background: url("/img/hen-walk-cycle.webp") 0 0 / 800% 500% no-repeat;
+}
 
 .hero-stamp {
   position: absolute; z-index: 6; right: var(--gutter); bottom: 4vh;
@@ -338,7 +343,7 @@ img, svg { display: block; }
 }
 .footer-walk::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(43, 29, 18, 0) 45%, var(--soil)); }
 .footer-hen {
-  position: absolute; z-index: 1; bottom: 18%; left: var(--gutter); width: clamp(120px, 10vw, 150px); height: auto;
+  position: absolute; z-index: 1; bottom: 14%; left: var(--gutter); width: clamp(120px, 10vw, 150px);
   filter: drop-shadow(0 10px 8px rgba(20, 12, 5, 0.45));
 }
 .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; padding: 56px 0 40px; }
