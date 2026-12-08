@@ -2,10 +2,8 @@ import "./style.css";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import { BREEDS, henSVG, walkPose, type Breed } from "./hen";
-import { nestLayers } from "./nest";
 import { initCart } from "./cart";
-import { SHELL, dustField, magnetic, playIntro, pointerParallax, shellShards, splitChars, strawBurst } from "./vfx";
+import { dustField, magnetic, pointerParallax, splitChars, strawBurst } from "./vfx";
 
 import arrowRight from "@phosphor-icons/core/assets/regular/arrow-right.svg?raw";
 import arrowUp from "@phosphor-icons/core/assets/regular/arrow-up.svg?raw";
@@ -13,15 +11,13 @@ import plus from "@phosphor-icons/core/assets/regular/plus.svg?raw";
 import minus from "@phosphor-icons/core/assets/regular/minus.svg?raw";
 import check from "@phosphor-icons/core/assets/regular/check.svg?raw";
 import xIcon from "@phosphor-icons/core/assets/regular/x.svg?raw";
-import playIcon from "@phosphor-icons/core/assets/regular/play.svg?raw";
-import pauseIcon from "@phosphor-icons/core/assets/regular/pause.svg?raw";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const $ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s)!;
 const $$ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => [...root.querySelectorAll<T>(s)];
 
-export const ICONS: Record<string, string> = { "arrow-right": arrowRight, "arrow-up": arrowUp, plus, minus, check, x: xIcon, play: playIcon, pause: pauseIcon };
+export const ICONS: Record<string, string> = { "arrow-right": arrowRight, "arrow-up": arrowUp, plus, minus, check, x: xIcon };
 export function paintIcons(root: ParentNode = document) {
   $$("[data-icon]", root).forEach((el) => {
     if (!el.firstElementChild) el.innerHTML = ICONS[el.dataset.icon!] ?? "";
@@ -29,56 +25,52 @@ export function paintIcons(root: ParentNode = document) {
   });
 }
 
+/**
+ * A photographed bird cannot move its legs, so a walk is sold the way the eye reads it from a distance:
+ * the body rises on each step and rocks a little from foot to foot.
+ */
+function stepPose(el: Element, phase: number, amount: number) {
+  gsap.set(el, { y: -Math.abs(Math.sin(phase)) * 7 * amount, rotation: Math.sin(phase) * 1.8 * amount });
+}
+
 /* ------------------------------------------------------------------ build */
 
-// Hero scene
-const heroNest = nestLayers(11);
-$("[data-nest-back]").innerHTML = heroNest.back;
-$("[data-nest-front]").innerHTML = heroNest.front;
-$("[data-hen-shift]").innerHTML = henSVG(BREEDS.red, "A Rhode Island Red hen");
-const heroHen = $("[data-hen-shift] .hen");
-
-// Hens
-const HENS: { name: string; breed: string; colors: Breed; egg: "brown" | "white"; eggLabel: string; fact: string; tint: string }[] = [
-  { name: "Marigold", breed: "Rhode Island Red", colors: BREEDS.red, egg: "brown", eggLabel: "Brown eggs", fact: "First out of the coop every morning and last back in.", tint: "#F2DCC3" },
-  { name: "Pip", breed: "White Leghorn", colors: BREEDS.white, egg: "white", eggLabel: "White eggs", fact: "Lays almost every day and tells the whole yard about it.", tint: "#DFE6D6" },
-  { name: "Dorothy", breed: "Buff Orpington", colors: BREEDS.buff, egg: "brown", eggLabel: "Light brown eggs", fact: "Would rather sit on a nest than leave it. We let her.", tint: "#F4E4BC" },
-  { name: "Juniper", breed: "Australorp", colors: BREEDS.black, egg: "brown", eggLabel: "Brown eggs", fact: "A green sheen in the sun and the calmest bird on the farm.", tint: "#D9E0CC" },
+// The farm: one card per bird
+type Bird = { name: string; breed: string; photo: string; egg: "brown" | "white" | null; eggLabel: string; fact: string; tint: string };
+const BIRDS: Bird[] = [
+  { name: "Marigold", breed: "Rhode Island Red", photo: "breed-red", egg: "brown", eggLabel: "Brown eggs", fact: "First out of the coop every morning and last back in.", tint: "#F2DCC3" },
+  { name: "Pip", breed: "White Leghorn", photo: "breed-white", egg: "white", eggLabel: "White eggs", fact: "Lays almost every day and tells the whole yard about it.", tint: "#DFE6D6" },
+  { name: "Dorothy", breed: "Buff Orpington", photo: "breed-buff", egg: "brown", eggLabel: "Light brown eggs", fact: "Would rather sit on a nest than leave it. We let her.", tint: "#F4E4BC" },
+  { name: "Juniper", breed: "Australorp", photo: "breed-black", egg: "brown", eggLabel: "Brown eggs", fact: "A green sheen in the sun and the calmest bird on the farm.", tint: "#D9E0CC" },
+  { name: "Big Red", breed: "Rhode Island Red rooster", photo: "breed-rooster", egg: null, eggLabel: "No eggs", fact: "Crows at 5:40 every morning, half an hour before anyone asked him to.", tint: "#EBD3C0" },
 ];
 const track = $("[data-hens-track]");
-HENS.forEach((h) => {
+BIRDS.forEach((b) => {
   const card = document.createElement("article");
   card.className = "hen-card";
-  card.style.setProperty("--tint", h.tint);
+  card.style.setProperty("--tint", b.tint);
+  const chip = b.egg
+    ? `<span class="egg-chip"><img src="/img/egg-${b.egg}-sm.webp" alt="" width="120" height="160" />${b.eggLabel}</span>`
+    : `<span class="egg-chip">${b.eggLabel}</span>`;
   card.innerHTML = `
-    <div class="hen-card-art">${henSVG(h.colors, `${h.name}, a ${h.breed}`)}</div>
+    <div class="hen-card-art"><img class="hen-card-photo" src="/img/${b.photo}.webp" alt="${b.name}, a ${b.breed}" loading="lazy" /></div>
     <div class="hen-card-body">
-      <div class="hen-card-top"><h3>${h.name}</h3><span class="egg-chip"><span class="egg egg--${h.egg}" aria-hidden="true"></span>${h.eggLabel}</span></div>
-      <p class="breed">${h.breed}</p>
-      <p class="fact">${h.fact}</p>
+      <div class="hen-card-top"><h3>${b.name}</h3>${chip}</div>
+      <p class="breed">${b.breed}</p>
+      <p class="fact">${b.fact}</p>
     </div>`;
   track.appendChild(card);
 });
-const cardHens = $$<SVGSVGElement>(".hen-card .hen");
+const cardPhotos = $$(".hen-card-photo");
 
-// Cartons
-function cartonHTML(shell: string) {
-  const cups = Array.from({ length: 12 }, () => `<div class="cup"><div class="egg egg--${shell}"></div></div>`).join("");
-  return `<div class="carton"><div class="tray"><div class="lid"></div>${cups}</div></div>`;
-}
+// Order: eggs that drop into each carton
 $$("[data-cartons]").forEach((art) => {
-  const n = Number(art.dataset.cartons);
-  art.innerHTML = `<div class="cartons ${n === 2 ? "cartons--two" : ""}">${Array.from({ length: n }, () => cartonHTML("brown")).join("")}</div>`;
+  const shell = art.dataset.shell!;
+  const drop = $(".drop", art);
+  drop.innerHTML = Array.from({ length: 3 * Number(art.dataset.cartons) }, (_, i) =>
+    `<img class="drop-egg" style="--i:${i}" src="/img/egg-${shell}-sm.webp" alt="" width="120" height="160" />`,
+  ).join("");
 });
-
-// Journey vignette nest
-const smallNest = nestLayers(4, 0.6);
-$("[data-vig-nest]").innerHTML = `${smallNest.back}<div class="egg egg--brown"></div>${smallNest.front}`;
-
-// Footer hen
-$("[data-footer-hen]").innerHTML = henSVG(BREEDS.buff, "");
-const footerHen = $("[data-footer-hen] .hen");
-footerHen.setAttribute("aria-hidden", "true");
 
 // Split text
 $$("[data-words]").forEach((el) => {
@@ -126,11 +118,14 @@ const cart = initCart({
 
 /* ------------------------------------------------------------------ nav + anchors */
 
+// The story starts with the hen walking onto an empty page, so always open at the top.
+// ScrollTrigger keeps its own scroll memory and reapplies it on refresh; clear both it and the browser's.
+ScrollTrigger.clearScrollMemory("manual");
+if (!location.hash) window.scrollTo(0, 0);
+
 const nav = $("[data-nav]");
-ScrollTrigger.create({
-  start: 0, end: "max",
-  onUpdate: (self) => nav.classList.toggle("is-scrolled", self.scroll() > 12),
-});
+const navState = (self: ScrollTrigger) => nav.classList.toggle("is-scrolled", self.scroll() > 12);
+ScrollTrigger.create({ start: 0, end: "max", onUpdate: navState, onRefresh: navState });
 
 document.addEventListener("click", (e) => {
   const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
@@ -146,52 +141,46 @@ document.addEventListener("click", (e) => {
 
 /* ------------------------------------------------------------------ products */
 
-function eggsIn(art: Element, immediate = false) {
-  const eggs = $$(".cup .egg", art);
-  if (immediate) return gsap.set(eggs, { rotationX: -58, z: 0, opacity: 1 });
-  return gsap.fromTo(eggs, { rotationX: -58, z: 240, opacity: 0 }, {
-    z: 0, opacity: 1, duration: 0.8, ease: "bounce.out",
-    stagger: { each: 0.035, from: "random" },
-  });
-}
-
 let reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Eggs fall into the carton while it rises into place; each egg vanishes into its cup as it lands. */
+function fillCarton(art: Element) {
+  const stack = $(".carton-stack", art);
+  const eggs = $$(".drop-egg", art);
+  const tl = gsap.timeline();
+  tl.fromTo(stack, { y: 46, opacity: 0, scale: 0.96 }, { y: 0, opacity: 1, scale: 1, duration: 0.9, ease: "expo.out" }, 0);
+  eggs.forEach((egg, i) => {
+    const land = 0.25 + i * 0.09;
+    tl.fromTo(egg, { y: -gsap.utils.random(180, 300), x: gsap.utils.random(-30, 30), rotation: gsap.utils.random(-60, 60), opacity: 1, scale: 1 }, {
+      y: 0, x: 0, rotation: 0, duration: 0.55, ease: "power2.in",
+    }, land - 0.4)
+      .to(egg, { opacity: 0, scale: 0.7, duration: 0.12, ease: "none" }, land + 0.15);
+  });
+  return tl;
+}
+
 $$("[data-product]").forEach((product) => {
-  const art = $("[data-cartons]", product);
-  const btn = $<HTMLButtonElement>("[data-add]", product);
-  const label = $("[data-add-label]", btn);
-  const icon = $("[data-icon]", btn);
-  let shell = "brown";
-
-  $$<HTMLInputElement>('input[type="radio"]', product).forEach((input) =>
-    input.addEventListener("change", () => {
-      shell = input.value;
-      const eggs = $$(".cup .egg", art);
-      const swap = () => eggs.forEach((egg) => { egg.classList.toggle("egg--brown", shell === "brown"); egg.classList.toggle("egg--white", shell === "white"); });
-      if (reduceMotion) return swap();
-      gsap.timeline()
-        .to(eggs, { z: 160, opacity: 0, duration: 0.3, ease: "power2.in", stagger: { each: 0.015, from: "random" } })
-        .add(swap)
-        .add(() => { eggsIn(art); });
-    }),
-  );
-
-  let resetTimer = 0;
-  btn.addEventListener("click", () => {
-    const size = Number(product.dataset.size);
-    const name = size === 12 ? "A dozen" : "Two dozen";
-    cart.add({ id: `${product.dataset.product}-${shell}`, name, shell, price: Number(product.dataset.price) });
-    label.textContent = "Added";
-    icon.innerHTML = ICONS.check;
-    btn.classList.add("is-added");
-    showToast(`${name} ${shell} eggs added to your cart`);
-    clearTimeout(resetTimer);
-    resetTimer = window.setTimeout(() => {
-      label.textContent = "Add to cart";
-      icon.innerHTML = ICONS.plus;
-      btn.classList.remove("is-added");
-    }, 1800);
+  const name = Number(product.dataset.size) === 12 ? "A dozen" : "Two dozen";
+  $$(".variant", product).forEach((variant) => {
+    const shell = variant.dataset.shell!;
+    const btn = $<HTMLButtonElement>("[data-add]", variant);
+    const label = $("[data-add-label]", btn);
+    const icon = $("[data-icon]", btn);
+    let resetTimer = 0;
+    btn.addEventListener("click", () => {
+      cart.add({ id: `${product.dataset.product}-${shell}`, name, shell, price: Number(product.dataset.price) });
+      label.textContent = "Added";
+      icon.innerHTML = ICONS.check;
+      btn.classList.add("is-added");
+      showToast(`${name} ${shell} eggs added to your cart`);
+      if (!reduceMotion) fillCarton($("[data-cartons]", variant));
+      clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        label.textContent = "Add to cart";
+        icon.innerHTML = ICONS.plus;
+        btn.classList.remove("is-added");
+      }, 1800);
+    });
   });
 });
 
@@ -210,47 +199,9 @@ ScrollTrigger.create({
   onUpdate: (self) => setStep(Math.min(steps.length - 1, Math.floor(self.progress * steps.length))),
 });
 
-/* ------------------------------------------------------------------ demo video */
-
-// Plays only while on screen. A pause from the visitor sticks until they press play again.
-// With reduced motion it never starts on its own.
-const video = $<HTMLVideoElement>("[data-demo-video]");
-const toggle = $<HTMLButtonElement>("[data-demo-toggle]");
-const toggleLabel = $("[data-demo-toggle-label]", toggle);
-let userPaused = false;
-let demoInView = false;
-
-function syncToggle() {
-  const playing = !video.paused;
-  $("[data-icon]", toggle).innerHTML = playing ? ICONS.pause : ICONS.play;
-  toggle.setAttribute("aria-pressed", String(playing));
-  toggleLabel.textContent = playing ? "Pause the demo" : "Play the demo";
-}
-video.addEventListener("play", syncToggle);
-video.addEventListener("pause", syncToggle);
-toggle.addEventListener("click", () => {
-  if (video.paused) {
-    userPaused = false;
-    video.play().catch(() => syncToggle());
-  } else {
-    userPaused = true;
-    video.pause();
-  }
-});
-ScrollTrigger.create({
-  trigger: "[data-demo-frame]", start: "top 85%", end: "bottom 15%",
-  refreshPriority: -1,
-  onToggle: (self) => {
-    demoInView = self.isActive;
-    if (demoInView && !userPaused && !reduceMotion) video.play().catch(() => syncToggle());
-    if (!demoInView && !video.paused) video.pause();
-  },
-});
-
 /* ------------------------------------------------------------------ particles (built once) */
 
 const burstStraw = strawBurst($("[data-straw-burst]"));
-const burstShards = shellShards($("[data-shards]"));
 
 /* ------------------------------------------------------------------ motion */
 
@@ -264,14 +215,11 @@ mm.add(
 
     if (reduce) {
       // Final states, no smooth scroll, no pinning.
-      gsap.set(heroHen.querySelector(".hen-body"), { y: 0 });
-      gsap.set("[data-hen-shift]", { xPercent: 32 });
+      gsap.set("[data-hen-shift]", { xPercent: 52 });
       gsap.set("[data-scene-egg]", { scale: 1, opacity: 1 });
       gsap.set("[data-hero-stamp]", { opacity: 1 });
-      $$("[data-cartons]").forEach((art) => eggsIn(art, true));
       gsap.set("[data-rail]", { scaleY: 1 });
-      gsap.set(footerHen.parentElement, { x: 40 });
-      document.querySelector("[data-intro]")?.remove();
+      gsap.set("[data-footer-hen]", { x: 40 });
       return;
     }
 
@@ -281,53 +229,49 @@ mm.add(
     gsap.ticker.add(raf);
     gsap.ticker.lagSmoothing(0);
 
-    /* --- Hero: walk in on load --- */
+    /* --- Hero: the page opens on an empty nest, then she walks in --- */
     const walker = $("[data-hen-walk]");
     const scene = $("[data-scene]");
-    const body = heroHen.querySelector(".hen-body")!;
+    const bob = $("[data-hen-bob]");
+    const photo = $("[data-hen-photo]");
+    gsap.set([bob, photo], { transformOrigin: "50% 100%" });
     gsap.set("[data-scene-egg]", { scale: 0, opacity: 0, transformOrigin: "50% 100%" });
     gsap.set("[data-hero-stamp]", { opacity: 0, y: 10 });
 
-    const startX = -(scene.getBoundingClientRect().right + 60);
-    const intro = gsap.timeline({ paused: true });
-    document.documentElement.classList.add("is-intro");
-    lenis.stop();
-    playIntro(() => {
-      document.documentElement.classList.remove("is-intro");
-      lenis?.start();
-      intro.play();
-    });
-    intro
+    const startX = -(scene.getBoundingClientRect().right + 80);
+    gsap.timeline({ delay: 0.25 })
       .fromTo(walker, { x: startX }, {
-        x: 0, duration: 2.6, ease: "power2.out",
+        x: 0, duration: 3.1, ease: "power1.out",
         onUpdate: () => {
           const x = Number(gsap.getProperty(walker, "x"));
-          walkPose(heroHen, x / 34, Math.min(1, Math.abs(x) / 90));
+          stepPose(bob, x / 46, Math.min(1, Math.abs(x) / 70));
         },
       })
-      .fromTo(".hero-title .line", { yPercent: 110 }, { yPercent: 0, duration: 1.2, ease: "expo.out", stagger: 0.12 }, 0.5)
-      .fromTo("[data-hero-fade]", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 1, ease: "expo.out", stagger: 0.1 }, 1.0);
+      .fromTo(nav, { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.9, ease: "expo.out" }, 0.9)
+      .fromTo(".hero-title .line", { yPercent: 110 }, { yPercent: 0, duration: 1.2, ease: "expo.out", stagger: 0.12 }, 1.5)
+      .fromTo("[data-hero-fade]", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 1, ease: "expo.out", stagger: 0.1 }, 2.0);
 
-    /* --- Hero: scroll to settle, lay, and step aside --- */
+    /* --- Hero: scroll to sit, lay, and step aside --- */
     const stride = { s: 0 };
     const shift = $("[data-hen-shift]");
     const heroTl = gsap.timeline({
-      scrollTrigger: { trigger: "[data-hero]", start: "top top", end: desktop ? "+=150%" : "+=110%", pin: true, scrub: 0.7 },
+      scrollTrigger: { trigger: "[data-hero]", start: "top top", end: desktop ? "+=160%" : "+=120%", pin: true, scrub: 0.7 },
     })
-      .to(body, { y: 40, duration: 1, ease: "power2.inOut" })
-      .to(body, { rotation: -3, svgOrigin: "190 270", duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 3 }, ">0.2")
-      .to(body, { y: 0, duration: 0.6, ease: "power2.out" })
+      // she settles down into the straw: the front of the nest swallows her legs
+      .to(bob, { yPercent: 15, scaleY: 0.965, duration: 1, ease: "power2.inOut" })
+      .to(photo, { rotation: -2.2, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 3 }, ">0.15")
+      .addLabel("lay", ">0.1")
+      .to("[data-scene-egg]", { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2.2)" }, "lay")
+      .fromTo("[data-lay-glow]", { scale: 0.3, opacity: 0 }, { keyframes: [{ scale: 1.2, opacity: 1, duration: 0.3 }, { scale: 1.8, opacity: 0, duration: 0.6 }] }, "lay")
+      .to(bob, { yPercent: 0, scaleY: 1, duration: 0.6, ease: "power2.out" }, "lay+=0.35")
       .to(stride, {
         s: 1, duration: 1.4, ease: "power1.inOut",
         onUpdate: () => {
-          gsap.set(shift, { xPercent: stride.s * 32 });
-          walkPose(heroHen, stride.s * Math.PI * 5, Math.sin(stride.s * Math.PI));
+          gsap.set(shift, { xPercent: stride.s * 52 });
+          stepPose(bob, stride.s * Math.PI * 6, Math.sin(stride.s * Math.PI));
         },
-      }, "<0.2")
-      .to("[data-scene-egg]", { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(2.2)" }, "<0.45")
-      .addLabel("lay", "<")
-      .fromTo("[data-lay-glow]", { scale: 0.3, opacity: 0 }, { keyframes: [{ scale: 1.2, opacity: 1, duration: 0.3 }, { scale: 1.8, opacity: 0, duration: 0.6 }] }, "lay")
-      .to("[data-hero-stamp]", { opacity: 1, y: 0, duration: 0.5 }, "<0.3")
+      }, ">-0.1")
+      .to("[data-hero-stamp]", { opacity: 1, y: 0, duration: 0.5 }, "<0.6")
       .to({}, { duration: 0.6 });
     burstStraw(heroTl, "lay");
 
@@ -339,47 +283,51 @@ mm.add(
 
     const stopDust = dustField($<HTMLCanvasElement>("[data-dust]"), $("[data-hero]"));
     const stopParallax = pointerParallax($("[data-hero]"), [
-      [$("[data-nest-back]"), 10], [$("[data-nest-front]"), 24], [$("[data-hen-shift]"), 16],
+      [$("[data-nest-back]"), 8], [$("[data-nest-front]"), 18], [$("[data-scene-egg]"), 12],
       [$(".hero-copy"), -10], [$("[data-dust]"), -26],
     ]);
-    const stopMagnetic = magnetic($$(".btn, .demo-toggle"));
+    const stopMagnetic = magnetic($$(".btn"));
 
-    /* --- White or brown: close in, fuse, crack open --- */
+    /* --- White or brown: two real eggs slide together into one, half and half --- */
     const brown = $("[data-egg-brown]");
     const white = $("[data-egg-white]");
-    const { leftFull: brownFull, leftHalf: brownHalf, rightFull: whiteFull, rightHalf: whiteHalf } = SHELL;
-    const gap = () => (white.getBoundingClientRect().left - brown.getBoundingClientRect().left) / 2;
-    const brownEgg = $(".egg", brown);
-    const whiteEgg = $(".egg", white);
-
-    gsap.set(brownEgg, { clipPath: brownFull });
-    gsap.set(whiteEgg, { clipPath: whiteFull });
-    gsap.set("[data-yolk]", { scale: 0.4, opacity: 0 });
-    gsap.set([brown, white], { transformOrigin: "50% 80%" });
+    const brownImg = $(".egg-photo img", brown);
+    const whiteImg = $(".egg-photo img", white);
+    const stage = $(".eggs-stage");
+    // where the two meet: a little right of centre, as in the reference
+    const meet = () => stage.getBoundingClientRect().left + stage.clientWidth * (desktop ? 0.6 : 0.5);
+    const centre = (el: Element) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+    let bx = 0, wx = 0;
+    const measure = () => {
+      gsap.set([brown, white], { x: 0 });
+      bx = meet() - centre(brown);
+      wx = meet() - centre(white);
+    };
 
     const eggsTl = gsap.timeline({
-      scrollTrigger: { trigger: "[data-eggs]", start: "top top", end: "+=230%", pin: true, scrub: 0.8, invalidateOnRefresh: true },
+      scrollTrigger: {
+        trigger: "[data-eggs]", start: "top top", end: "+=170%", pin: true, scrub: 0.8, invalidateOnRefresh: true,
+        onRefreshInit: measure,
+      },
     });
+    measure();
     eggsTl
       .fromTo("[data-eggs-line2]", { yPercent: 110 }, { yPercent: 0, duration: 0.6 }, 0)
-      .to(brown, { x: () => gap(), duration: 1, ease: "power2.inOut" }, 0.2)
-      .to(white, { x: () => -gap(), duration: 1, ease: "power2.inOut" }, 0.2)
-      .to([brownEgg, whiteEgg], { clipPath: (i) => (i === 0 ? brownHalf : whiteHalf), duration: 0.6, ease: "power1.inOut" }, 0.55)
-      .to(".egg-fig figcaption", { opacity: 0, y: 10, duration: 0.4 }, 0.3)
-      .addLabel("crack", "+=0.35")
-      .to(brown, { x: () => gap() - gap() * 1.15, rotation: -14, duration: 1, ease: "power3.out" }, "crack")
-      .to(white, { x: () => -gap() + gap() * 1.15, rotation: 14, duration: 1, ease: "power3.out" }, "crack")
-      .to("[data-yolk]", { scale: 1, opacity: 1, duration: 0.9, ease: "back.out(1.6)" }, "crack+=0.1")
-      .fromTo("[data-words] .w", { opacity: 0.14 }, { opacity: 1, duration: 0.3, stagger: 0.06 }, "crack+=0.3");
-    burstShards(eggsTl, "crack");
+      .to(".egg-fig figcaption", { opacity: 0, y: 10, duration: 0.4 }, 0.25)
+      .to(brown, { x: () => bx, duration: 1, ease: "power2.inOut" }, 0.2)
+      .to(white, { x: () => wx, duration: 1, ease: "power2.inOut" }, 0.2)
+      .fromTo(brownImg, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 50% 0% 0%)", duration: 0.45, ease: "power1.inOut" }, 0.72)
+      .fromTo(whiteImg, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 50%)", duration: 0.45, ease: "power1.inOut" }, 0.72)
+      .fromTo("[data-words] .w", { opacity: 0.14 }, { opacity: 1, duration: 0.3, stagger: 0.05 }, 1.1)
+      .to({}, { duration: 0.4 });
 
-    /* --- Hens: horizontal pan, legs walk with scroll velocity --- */
+    /* --- The farm: horizontal pan; the birds step with scroll speed --- */
     let henStride = 0;
     let henPhase = 0;
     let skew = 0;
     const skewTo = gsap.quickTo(".hen-card", "skewX", { duration: 0.5, ease: "power3.out" });
+    gsap.set(cardPhotos, { transformOrigin: "50% 100%" });
     if (desktop) {
-      gsap.set(cardHens, { scaleX: -1 });
       const distance = () => track.scrollWidth - window.innerWidth;
       const pan = gsap.to(track, {
         x: () => -distance(), ease: "none",
@@ -394,8 +342,8 @@ mm.add(
         },
       });
       $$(".hen-card").forEach((card) => {
-        gsap.fromTo($(".hen-card-art", card), { xPercent: 14 }, {
-          xPercent: -14, ease: "none",
+        gsap.fromTo($(".hen-card-art", card), { xPercent: 12 }, {
+          xPercent: -12, ease: "none",
           scrollTrigger: { trigger: card, containerAnimation: pan, start: "left right", end: "right left", scrub: true },
         });
       });
@@ -404,35 +352,31 @@ mm.add(
       if (Math.abs(skew) > 0.02) { skew *= 0.88; skewTo(skew); }
       if (henStride < 0.01) return;
       henStride *= 0.92;
-      cardHens.forEach((h, i) => walkPose(h, henPhase + i, henStride));
+      cardPhotos.forEach((p, i) => stepPose(p, henPhase + i * 0.9, henStride));
     };
     gsap.ticker.add(henTick);
 
-    /* --- Pasture tint while the hens are on screen --- */
+    /* --- Pasture tint while the flock is on screen --- */
     const tint = (on: boolean) => gsap.to("body", { backgroundColor: on ? "#EDF0DE" : "#FBF6EA", duration: 0.9, ease: "power2.out", overwrite: true });
     ScrollTrigger.create({
       trigger: "[data-hens]", start: "top 55%", end: "bottom 45%",
       onEnter: () => tint(true), onEnterBack: () => tint(true), onLeave: () => tint(false), onLeaveBack: () => tint(false),
     });
 
-    /* --- Order: cartons fill as they arrive --- */
-    $$("[data-cartons]").forEach((art) => {
-      gsap.set($$(".cup .egg", art), { rotationX: -58, z: 240, opacity: 0 });
-      ScrollTrigger.create({ trigger: art, start: "top 72%", once: true, onEnter: () => eggsIn(art) });
-      gsap.fromTo(art, { y: 60 }, { y: 0, ease: "none", scrollTrigger: { trigger: art, start: "top bottom", end: "top 50%", scrub: true } });
+    /* --- Order: eggs drop into the cartons as they arrive --- */
+    $$("[data-cartons]").forEach((art, i) => {
+      gsap.set($(".carton-stack", art), { opacity: 0 });
+      ScrollTrigger.create({ trigger: art, start: "top 78%", once: true, onEnter: () => fillCarton(art).delay((i % 2) * 0.18) });
     });
-    [".hens-head h2", ".order-title", ".demo-title", ".journey-title"].forEach((sel) => {
+    $$(".product").forEach((p) => {
+      gsap.fromTo(p, { y: 70 }, { y: 0, ease: "none", scrollTrigger: { trigger: p, start: "top bottom", end: "top 55%", scrub: true } });
+    });
+    [".hens-head h2", ".order-title", ".journey-title"].forEach((sel) => {
       const el = $(sel);
       gsap.fromTo(splitChars(el), { yPercent: 115, rotation: 8 }, {
         yPercent: 0, rotation: 0, ease: "power3.out", stagger: 0.025,
         scrollTrigger: { trigger: el, start: "top 92%", end: "top 58%", scrub: 0.6 },
       });
-    });
-
-    /* --- Demo: frame grows into place --- */
-    gsap.fromTo("[data-demo-frame]", { scale: 0.84, rotationX: 22, y: 40, borderRadius: 48, transformOrigin: "50% 100%" }, {
-      scale: 1, rotationX: 0, y: 0, borderRadius: 22, ease: "none",
-      scrollTrigger: { trigger: "[data-demo-frame]", start: "top bottom", end: "center 55%", scrub: true },
     });
 
     /* --- Journey: rail fills with scroll --- */
@@ -447,15 +391,16 @@ mm.add(
 
     gsap.to("[data-progress]", { scaleX: 1, ease: "none", scrollTrigger: { start: 0, end: "max", scrub: 0.3 } });
 
-    /* --- Footer: hen crosses, wordmark rises --- */
-    const fHen = footerHen.parentElement!;
-    gsap.fromTo(fHen, { x: -160 }, {
-      x: () => $(".footer-walk").clientWidth + 40, ease: "none",
+    /* --- Footer: she walks the straw, wordmark rises --- */
+    const fHen = $("[data-footer-hen]");
+    gsap.set(fHen, { transformOrigin: "50% 100%" });
+    gsap.fromTo(fHen, { x: -180 }, {
+      x: () => $(".footer-walk").clientWidth * 0.62, ease: "none",
       scrollTrigger: {
         trigger: "[data-footer]", start: "top bottom", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true,
-        onUpdate: () => {
+        onUpdate: (self) => {
           const x = Number(gsap.getProperty(fHen, "x"));
-          walkPose(footerHen, x / 14, 1);
+          gsap.set(fHen, { y: -Math.abs(Math.sin(x / 22)) * 6 * (1 - self.progress * 0.4), rotation: Math.sin(x / 22) * 1.6 });
         },
       },
     });
@@ -474,4 +419,8 @@ mm.add(
   },
 );
 
-window.addEventListener("load", () => ScrollTrigger.refresh());
+window.addEventListener("load", () => {
+  if (!location.hash) { lenis?.scrollTo(0, { immediate: true }); window.scrollTo(0, 0); }
+  ScrollTrigger.clearScrollMemory("manual");
+  ScrollTrigger.refresh();
+});

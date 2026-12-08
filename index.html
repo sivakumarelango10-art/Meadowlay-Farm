@@ -9,13 +9,6 @@
     <title>Meadowlay Farm | Eggs laid this morning</title>
   </head>
   <body>
-    <div class="intro" data-intro aria-hidden="true">
-      <div class="intro-egg">
-        <div class="intro-yolk"></div>
-        <div class="egg egg--brown intro-half"></div>
-        <div class="egg egg--brown intro-half"></div>
-      </div>
-    </div>
     <div class="grain" aria-hidden="true"></div>
     <div class="progress" aria-hidden="true"><span data-progress></span></div>
 
@@ -29,8 +22,8 @@
       <nav aria-label="Primary">
         <ul class="nav-links">
           <li><a href="#eggs">Our eggs</a></li>
-          <li><a href="#hens">The hens</a></li>
           <li><a href="#delivery">Delivery</a></li>
+          <li><a href="#hens">The farm</a></li>
         </ul>
       </nav>
       <button class="btn btn-dark nav-cta" type="button" data-cart-open aria-haspopup="dialog">
@@ -59,15 +52,19 @@
         </div>
 
         <div class="scene" data-scene aria-hidden="true">
-          <div class="scene-shadow" data-hen-shadow></div>
-          <div class="scene-nest-back" data-nest-back></div>
+          <div class="scene-shadow"></div>
+          <img class="scene-nest-back" data-nest-back src="/img/nest-back.webp" alt="" width="1000" height="256" />
           <div class="lay-glow" data-lay-glow></div>
-          <div class="egg egg--brown scene-egg" data-scene-egg></div>
+          <img class="scene-egg" data-scene-egg src="/img/egg-brown-sm.webp" alt="" width="120" height="160" />
           <div class="burst burst--nest" data-straw-burst></div>
           <div class="hen-walk" data-hen-walk>
-            <div class="hen-shift" data-hen-shift></div>
+            <div class="hen-shift" data-hen-shift>
+              <div class="hen-bob" data-hen-bob>
+                <img class="hen-photo" data-hen-photo src="/img/hen-walk.webp" alt="" width="800" height="760" fetchpriority="high" />
+              </div>
+            </div>
           </div>
-          <div class="scene-nest-front" data-nest-front></div>
+          <img class="scene-nest-front" data-nest-front src="/img/nest-front.webp" alt="" width="1000" height="256" />
         </div>
 
         <p class="hero-stamp" data-hero-stamp>
@@ -76,7 +73,7 @@
         </p>
       </section>
 
-      <!-- EGGS: brown and white close in, fuse into one shell, then crack open on the same yolk -->
+      <!-- EGGS: brown and white close in and become one egg, half and half -->
       <section class="eggs" id="eggs" data-eggs>
         <div class="eggs-pin" data-eggs-pin>
           <h2 class="eggs-title">
@@ -85,14 +82,12 @@
           </h2>
 
           <div class="eggs-stage">
-            <div class="yolk" data-yolk aria-hidden="true"><span></span></div>
-            <div class="burst burst--eggs" data-shards aria-hidden="true"></div>
             <figure class="egg-fig egg-fig--brown" data-egg-brown>
-              <div class="egg egg--brown egg--lg"></div>
+              <div class="egg-photo"><img src="/img/egg-brown.webp" alt="A brown egg" width="539" height="720" /></div>
               <figcaption><strong>The brown one</strong><span>Laid by our Rhode Island Reds</span></figcaption>
             </figure>
             <figure class="egg-fig egg-fig--white" data-egg-white>
-              <div class="egg egg--white egg--lg"></div>
+              <div class="egg-photo"><img src="/img/egg-white.webp" alt="A white egg" width="539" height="720" /></div>
               <figcaption><strong>The white one</strong><span>Laid by our White Leghorns</span></figcaption>
             </figure>
           </div>
@@ -103,19 +98,19 @@
         </div>
       </section>
 
-      <!-- HENS: horizontal pan across the four breeds -->
+      <!-- THE FARM: horizontal pan across the flock -->
       <section class="hens" id="hens" data-hens>
         <div class="hens-pin" data-hens-pin>
           <div class="hens-track" data-hens-track>
             <div class="hens-head">
               <h2>Meet the hens.</h2>
-              <p>Four breeds share eleven acres of grass. The coop moves to fresh ground every week, so they always have something new to scratch at.</p>
+              <p>Four breeds and one loud rooster share eleven acres of grass. The coop moves to fresh ground every week, so they always have something new to scratch at.</p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ORDER: cartons fill as they scroll in; shell color toggle per carton -->
+      <!-- ORDER: eggs drop into real pulp cartons; brown and white side by side -->
       <section class="order" id="order" data-order>
         <div class="order-head">
           <h2 class="order-title">Take a dozen. Or two.</h2>
@@ -124,62 +119,58 @@
 
         <div class="products">
           <article class="product" data-product="dozen" data-size="12" data-price="9">
-            <div class="product-art" data-cartons="1"></div>
-            <div class="product-info">
-              <div class="product-row">
-                <h3>A dozen</h3>
-                <p class="price">$9</p>
+            <div class="variants">
+              <div class="variant" data-shell="brown">
+                <div class="variant-art" data-cartons="1" data-shell="brown" role="img" aria-label="A dozen brown eggs in pulp carton">
+                  <div class="carton-stack"><img class="carton" src="/img/carton-brown.webp" alt="" width="720" height="414" /></div>
+                  <div class="drop" aria-hidden="true"></div>
+                </div>
+                <button class="btn btn-dark add" type="button" data-add aria-label="Add a dozen brown eggs to cart">
+                  <span data-add-label>Add to cart</span> <span data-icon="plus"></span>
+                </button>
               </div>
-              <fieldset class="shell-toggle">
-                <legend class="sr-only">Shell color for a dozen</legend>
-                <label><input type="radio" name="shell-dozen" value="brown" checked /><span>Brown</span></label>
-                <label><input type="radio" name="shell-dozen" value="white" /><span>White</span></label>
-              </fieldset>
-              <button class="btn btn-dark add" type="button" data-add>
-                <span data-add-label>Add to cart</span> <span data-icon="plus"></span>
-              </button>
+              <div class="variant" data-shell="white">
+                <div class="variant-art" data-cartons="1" data-shell="white" role="img" aria-label="A dozen white eggs in pulp carton">
+                  <div class="carton-stack"><img class="carton" src="/img/carton-white.webp" alt="" width="720" height="414" /></div>
+                  <div class="drop" aria-hidden="true"></div>
+                </div>
+                <button class="btn btn-dark add" type="button" data-add aria-label="Add a dozen white eggs to cart">
+                  <span data-add-label>Add to cart</span> <span data-icon="plus"></span>
+                </button>
+              </div>
+            </div>
+            <div class="product-row">
+              <h3>A dozen</h3>
+              <p class="price">$9</p>
             </div>
           </article>
 
           <article class="product" data-product="two-dozen" data-size="24" data-price="17">
-            <div class="product-art" data-cartons="2"></div>
-            <div class="product-info">
-              <div class="product-row">
-                <h3>Two dozen</h3>
-                <p class="price">$17</p>
+            <div class="variants">
+              <div class="variant" data-shell="brown">
+                <div class="variant-art" data-cartons="2" data-shell="brown" role="img" aria-label="Two dozen brown eggs in pulp cartons">
+                  <div class="carton-stack"><img class="carton" src="/img/carton-brown.webp" alt="" width="720" height="414" /><img class="carton" src="/img/carton-brown.webp" alt="" width="720" height="414" /></div>
+                  <div class="drop" aria-hidden="true"></div>
+                </div>
+                <button class="btn btn-dark add" type="button" data-add aria-label="Add two dozen brown eggs to cart">
+                  <span data-add-label>Add to cart</span> <span data-icon="plus"></span>
+                </button>
               </div>
-              <fieldset class="shell-toggle">
-                <legend class="sr-only">Shell color for two dozen</legend>
-                <label><input type="radio" name="shell-two-dozen" value="brown" checked /><span>Brown</span></label>
-                <label><input type="radio" name="shell-two-dozen" value="white" /><span>White</span></label>
-              </fieldset>
-              <button class="btn btn-dark add" type="button" data-add>
-                <span data-add-label>Add to cart</span> <span data-icon="plus"></span>
-              </button>
+              <div class="variant" data-shell="white">
+                <div class="variant-art" data-cartons="2" data-shell="white" role="img" aria-label="Two dozen white eggs in pulp cartons">
+                  <div class="carton-stack"><img class="carton" src="/img/carton-white.webp" alt="" width="720" height="414" /><img class="carton" src="/img/carton-white.webp" alt="" width="720" height="414" /></div>
+                  <div class="drop" aria-hidden="true"></div>
+                </div>
+                <button class="btn btn-dark add" type="button" data-add aria-label="Add two dozen white eggs to cart">
+                  <span data-add-label>Add to cart</span> <span data-icon="plus"></span>
+                </button>
+              </div>
+            </div>
+            <div class="product-row">
+              <h3>Two dozen</h3>
+              <p class="price">$17</p>
             </div>
           </article>
-        </div>
-      </section>
-
-      <!-- DEMO: the reference recording, framed; grows into place as it scrolls in, plays only while visible -->
-      <section class="demo" id="demo" data-demo>
-        <div class="demo-head">
-          <h2 class="demo-title">See it in motion.</h2>
-          <p>An 18-second walkthrough of the page, from the hen settling on her nest to the footer.</p>
-        </div>
-        <div class="demo-frame" data-demo-frame>
-          <video
-            class="demo-video"
-            data-demo-video
-            src="/media/demo.mp4"
-            poster="/media/demo-poster.jpg"
-            width="624" height="448"
-            muted loop playsinline preload="none"
-            aria-label="Screen recording of the Meadowlay Farm page being scrolled from top to bottom"
-          ></video>
-          <button class="demo-toggle" type="button" data-demo-toggle aria-pressed="false">
-            <span data-icon="play"></span><span class="sr-only" data-demo-toggle-label>Play the demo</span>
-          </button>
         </div>
       </section>
 
@@ -208,22 +199,19 @@
           </ol>
 
           <div class="vignette" aria-hidden="true">
-            <div class="vig vig-dawn is-on" data-vig="0">
-              <div class="sun"></div>
-              <div class="vig-nest" data-vig-nest></div>
+            <div class="vig vig-photo is-on" data-vig="0">
+              <img src="/img/eggs-in-straw.webp" alt="" width="800" height="610" loading="lazy" />
             </div>
             <div class="vig vig-candle" data-vig="1">
               <div class="candle-glow"></div>
-              <div class="egg egg--white egg--glow"></div>
+              <img class="egg-glow" src="/img/egg-white.webp" alt="" width="539" height="720" loading="lazy" />
             </div>
-            <div class="vig vig-van" data-vig="2">
-              <div class="road"></div>
-              <div class="closed-carton"><span>Meadowlay</span></div>
+            <div class="vig vig-photo vig-road" data-vig="2">
+              <img src="/img/country-lane.webp" alt="" width="619" height="457" loading="lazy" />
             </div>
-            <div class="vig vig-door" data-vig="3">
-              <div class="door"><span class="knob"></span></div>
-              <div class="mat"></div>
-              <div class="closed-carton closed-carton--sm"><span>Meadowlay</span></div>
+            <div class="vig vig-photo vig-door" data-vig="3">
+              <img src="/img/front-door.webp" alt="" width="600" height="900" loading="lazy" />
+              <img class="door-carton" src="/img/carton-brown.webp" alt="" width="720" height="414" loading="lazy" />
             </div>
           </div>
         </div>
@@ -231,7 +219,9 @@
     </main>
 
     <footer class="footer" data-footer>
-      <div class="footer-walk" aria-hidden="true"><div class="footer-hen" data-footer-hen></div></div>
+      <div class="footer-walk" aria-hidden="true">
+        <img class="footer-hen" data-footer-hen src="/img/hen-walk.webp" alt="" width="800" height="760" loading="lazy" />
+      </div>
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand brand--light" href="#top"><span class="brand-egg" aria-hidden="true"></span><span>Meadowlay Farm</span></a>
@@ -242,9 +232,8 @@
           <h3>Explore</h3>
           <ul>
             <li><a href="#eggs">Our eggs</a></li>
-            <li><a href="#hens">The hens</a></li>
+            <li><a href="#hens">The farm</a></li>
             <li><a href="#delivery">Delivery</a></li>
-            <li><a href="#demo">Watch the demo</a></li>
           </ul>
         </div>
         <div>
@@ -265,7 +254,7 @@
       </div>
       <p class="wordmark" data-wordmark aria-hidden="true">Meadowlay Farm</p>
       <div class="footer-base">
-        <p>Concept website. Meadowlay Farm is a fictional brand.</p>
+        <p>Concept website. Meadowlay Farm is a fictional brand. <a href="/credits.html">Photo credits</a></p>
         <a href="#top">Back to top <span data-icon="arrow-up"></span></a>
       </div>
     </footer>

@@ -1,42 +1,9 @@
-// Visual effects layer: intro crack, sunlit dust, straw and shell particles,
+// Visual effects layer: sunlit dust, straw particles,
 // magnetic buttons, split-text reveals. Everything here is skipped under reduced motion.
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
-
-/* ---------------------------------------------------------------- zigzag shell halves */
-
-const ZIG = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((y, i) => [i % 2 ? 53 : 47, y]);
-const pct = (pts: number[][]) => pts.map(([x, y]) => `${x}% ${y}%`).join(", ");
-export const SHELL = {
-  leftFull: `polygon(0% 0%, ${pct(ZIG.map(([, y]) => [100, y]))}, 0% 100%)`,
-  leftHalf: `polygon(0% 0%, ${pct(ZIG)}, 0% 100%)`,
-  rightFull: `polygon(${pct(ZIG.map(([, y]) => [0, y]))}, 100% 100%, 100% 0%)`,
-  rightHalf: `polygon(${pct(ZIG)}, 100% 100%, 100% 0%)`,
-};
-
-/* ---------------------------------------------------------------- intro: an egg cracks open on the page */
-
-export function playIntro(onDone: () => void) {
-  const intro = document.querySelector<HTMLElement>("[data-intro]");
-  if (!intro) return onDone();
-  const [l, r] = intro.querySelectorAll<HTMLElement>(".intro-half");
-  const yolk = intro.querySelector<HTMLElement>(".intro-yolk")!;
-  gsap.set(l, { clipPath: SHELL.leftHalf });
-  gsap.set(r, { clipPath: SHELL.rightHalf });
-
-  gsap.timeline({ onComplete: () => { intro.remove(); } })
-    .from(".intro-egg", { scale: 0.6, opacity: 0, duration: 0.5, ease: "back.out(2)" })
-    .to(".intro-egg", { rotation: 7, duration: 0.09, yoyo: true, repeat: 5, ease: "sine.inOut", transformOrigin: "50% 90%" }, "+=0.05")
-    .to(l, { xPercent: -70, rotation: -28, duration: 0.7, ease: "expo.out" }, "crack")
-    .to(r, { xPercent: 70, rotation: 28, duration: 0.7, ease: "expo.out" }, "crack")
-    .fromTo(yolk, { scale: 0 }, { scale: 1, duration: 0.5, ease: "back.out(2.4)" }, "crack+=0.05")
-    .to(yolk, { scale: 60, duration: 0.8, ease: "expo.in" }, "crack+=0.45")
-    .to([l, r], { opacity: 0, scale: 0.8, duration: 0.4, ease: "power2.in" }, "crack+=0.5")
-    .add(onDone, "crack+=1.05")
-    .to(intro, { opacity: 0, duration: 0.45, ease: "power2.out" }, "crack+=1.05");
-}
 
 /* ---------------------------------------------------------------- sunlit dust motes (canvas) */
 
@@ -103,35 +70,6 @@ export function strawBurst(host: HTMLElement, count = 18) {
         keyframes: [
           { x: dx * 0.6, y: -up, opacity: 1, rotation: `+=${rand(-160, 160)}`, duration: 0.35, ease: "power2.out" },
           { x: dx, y: fall, opacity: 0, rotation: `+=${rand(-120, 120)}`, duration: 0.45, ease: "power1.in" },
-        ],
-      }, at);
-    });
-  };
-}
-
-/** Shell fragments for the crack. Brown on the left, white on the right. */
-export function shellShards(host: HTMLElement, count = 14) {
-  const shards = Array.from({ length: count }, (_, i) => {
-    const s = document.createElement("i");
-    s.className = `shard ${i % 2 ? "shard--white" : "shard--brown"}`;
-    const n = 3 + Math.floor(Math.random() * 3);
-    s.style.clipPath = `polygon(${Array.from({ length: n }, (_, k) => {
-      const a = (k / n) * Math.PI * 2 + rand(-0.3, 0.3);
-      const r = rand(30, 50);
-      return `${50 + Math.cos(a) * r}% ${50 + Math.sin(a) * r}%`;
-    }).join(", ")})`;
-    s.style.width = s.style.height = `${rand(8, 20)}px`;
-    host.appendChild(s);
-    return s;
-  });
-  gsap.set(shards, { opacity: 0 });
-  return (tl: gsap.core.Timeline, at: string | number) => {
-    shards.forEach((s, i) => {
-      const dir = i % 2 ? 1 : -1;
-      tl.fromTo(s, { x: 0, y: 0, opacity: 0, rotation: 0, scale: 1 }, {
-        keyframes: [
-          { x: dir * rand(40, 140), y: rand(-160, -40), opacity: 1, rotation: rand(-200, 200), duration: 0.4, ease: "power2.out" },
-          { x: `+=${dir * rand(20, 80)}`, y: rand(60, 180), opacity: 0, scale: 0.6, rotation: `+=${rand(-120, 120)}`, duration: 0.6, ease: "power1.in" },
         ],
       }, at);
     });
